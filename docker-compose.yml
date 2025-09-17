@@ -1,0 +1,47 @@
+services:
+  mysql_master:
+    image: mysql:8.0.29
+    container_name: mysql_master
+    env_file: .env
+    restart: always
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - MYSQL_DATABASE=${MYSQL_DATABASE}
+      - MYSQL_USER=${MYSQL_USER}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+    volumes:
+      - ./db/mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 2s
+      retries: 10
+      start_period: 10s
+    ports:
+      - "3306:3306"
+    networks:
+      - tau-network
+
+  phpmyadmin:
+    image: phpmyadmin
+    container_name: phpmyadmin
+    env_file: .env
+    volumes:
+      - ./phpmyadmin_config.php:/etc/phpmyadmin/config.user.inc.php
+    ports:
+      - "8081:80"
+    environment:
+      - UPLOAD_LIMIT=${UPLOAD_LIMIT}
+    depends_on:
+      mysql_master:
+        condition: service_healthy
+    networks:
+      - tau-network
+
+
+networks:
+  tau-network:
+    name: tau-network
+    driver: bridge
+    external: true
+
